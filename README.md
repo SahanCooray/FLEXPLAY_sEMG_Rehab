@@ -1,10 +1,10 @@
 # FLEXPLAY_sEMG_Rehab
-# 🐶 Barnaby's Meadow Run — Dual-Channel sEMG 3D Rehab Adventure
+# 🐶 Barnaby's Meadow Run | Dual-Channel sEMG 3D Rehab Adventure
 
-An open-source, low-cost, gamified upper-limb neuro-rehabilitation system designed for children with **Cerebral Palsy (CP)** and motor impairments. Using two wearable surface electromyography (sEMG) sensors and an **ESP32-S3**, wrist flexion and extension movements are processed in real time and streamed directly into a browser-based 3D Three.js adventure—requiring **zero software installation** on the clinic laptop.
+An open-source, low-cost, gamified upper-limb neuro-rehabilitation system designed for children with **Cerebral Palsy (CP)** and motor impairments. Using two wearable surface electromyography (sEMG) sensors and an **ESP32-S3**, wrist flexion and extension movements are processed in real time and streamed directly into a browser-based 3D Three.js adventure requiring **zero software installation** on the clinic laptop.
 
-![Full System Setup](docs/images/banner-setup.jpg)
-> *Replace `docs/images/banner-setup.jpg` with a photo of your ESP32-S3 sensor bands connected to a laptop running Barnaby's Meadow Run.*
+![Full System Setup](docs/banner-setup.jpeg)
+
 
 ---
 
@@ -61,8 +61,10 @@ Built entirely from globally accessible, low-cost components and a single self-c
 | **Power (Both)** | — | `VCC` | **3.3V** *(Do NOT use 5V on ESP32 GPIO)* |
 | **Ground (Both)** | — | `GND` | **GND** |
 
-![Hardware Prototype](docs/images/hardware-prototype.jpg)
-> *Replace `docs/images/hardware-prototype.jpg` with a close-up photo of your ESP32-S3 and dual BioAmp Candy sensor setup.*
+![Wiring Diagram](hardware/wiring_diagram.jpeg)
+
+![Hardware Prototype](docs/hardware-prototype.jpeg)
+
 
 ---
 
@@ -93,9 +95,9 @@ Built entirely from globally accessible, low-cost components and a single self-c
 
 ## 📸 Screenshots & Gallery
 
-| Patient Calibration Wizard | 3D Gameplay & Biofeedback HUD |
+| Patient Calibration Wizard | 3D Gameplay & Biofeedback  |
 | :---: | :---: |
-| ![Calibration Wizard](docs/images/calibration-wizard.png) | ![Gameplay Screenshot](docs/images/gameplay-meadow.png) |
+| ![Calibration Wizard](docs/calibration-wizard.png) | ![Gameplay Screenshot](docs/gameplay-meadow.png) |
 
 ---
 
