@@ -1,0 +1,2172 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Barnaby's Meadow Run — 3D CP Rehab Adventure</title>
+    <style>
+        * { box-sizing: border-box; user-select: none; }
+        body {
+            margin: 0;
+            overflow: hidden;
+            font-family: 'Comic Sans MS', 'Chalkboard SE', 'Trebuchet MS', sans-serif;
+            background-color: #7ec8e3;
+            color: #2d3436;
+        }
+
+        /* ================= TOP KID-FRIENDLY HUD ================= */
+        #top-hud {
+            position: absolute;
+            top: 16px;
+            left: 0;
+            width: 100%;
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            padding: 0 28px;
+            pointer-events: none;
+            z-index: 10;
+        }
+
+        .hud-group {
+            display: flex;
+            gap: 12px;
+            align-items: center;
+            pointer-events: auto;
+        }
+
+        .stat-pill {
+            background: rgba(255, 255, 255, 0.94);
+            color: #333;
+            padding: 10px 20px;
+            font-size: 24px;
+            font-weight: bold;
+            border-radius: 50px;
+            border: 4px solid #fff;
+            box-shadow: 0 6px 16px rgba(0, 0, 0, 0.18);
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        #timerPill { background: linear-gradient(135deg, #29b6f6, #0288d1); color: #fff; }
+        #scorePill { background: linear-gradient(135deg, #ffca28, #ff8f00); color: #fff; }
+        #streakPill {
+            background: linear-gradient(135deg, #ff7043, #ec407a);
+            color: #fff;
+            font-size: 20px;
+            display: none;
+            animation: popPulse 0.4s ease;
+        }
+
+        @keyframes popPulse {
+            0% { transform: scale(0.8); }
+            50% { transform: scale(1.18); }
+            100% { transform: scale(1); }
+        }
+
+        .icon-btn {
+            background: rgba(255, 255, 255, 0.94);
+            border: 3px solid #fff;
+            border-radius: 50%;
+            width: 50px;
+            height: 50px;
+            font-size: 22px;
+            cursor: pointer;
+            box-shadow: 0 5px 12px rgba(0, 0, 0, 0.18);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: transform 0.1s;
+            padding: 0;
+        }
+        .icon-btn:active { transform: scale(0.92); }
+
+        /* ================= FLOATING PRAISE POPUPS ================= */
+        #praise-container {
+            position: absolute;
+            top: 22%;
+            left: 50%;
+            transform: translateX(-50%);
+            pointer-events: none;
+            z-index: 15;
+            text-align: center;
+        }
+
+        .praise-word {
+            font-size: 46px;
+            font-weight: 900;
+            color: #fff;
+            text-shadow: 0 4px 0 #ff6f00, 0 8px 20px rgba(0,0,0,0.3);
+            animation: floatUp 1.0s ease-out forwards;
+            position: absolute;
+            left: 50%;
+            transform: translateX(-50%);
+            white-space: nowrap;
+        }
+
+        @keyframes floatUp {
+            0% { opacity: 0; transform: translate(-50%, 20px) scale(0.6); }
+            25% { opacity: 1; transform: translate(-50%, -10px) scale(1.15); }
+            100% { opacity: 0; transform: translate(-50%, -90px) scale(1.0); }
+        }
+
+        /* ================= CHILD BIOFEEDBACK POWER BARS ================= */
+        #biofeedback-hud {
+            position: absolute;
+            bottom: 20px;
+            right: 24px;
+            display: flex;
+            flex-direction: row;
+            gap: 16px;
+            z-index: 10;
+            pointer-events: none;
+        }
+        #biofeedback-hud.right-hand { flex-direction: row-reverse; }
+
+        .power-gauge {
+            background: rgba(255, 255, 255, 0.9);
+            border: 4px solid #fff;
+            border-radius: 20px;
+            padding: 10px 12px;
+            width: 82px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            box-shadow: 0 8px 18px rgba(0,0,0,0.2);
+            transition: transform 0.12s, border-color 0.12s;
+        }
+
+        .power-gauge.triggered-ext { border-color: #ff9800; transform: scale(1.07); }
+        .power-gauge.triggered-flex { border-color: #ec407a; transform: scale(1.07); }
+
+        .gauge-title { font-size: 13px; font-weight: bold; margin-bottom: 6px; text-align: center; }
+        .gauge-tube {
+            width: 30px;
+            height: 115px;
+            background: #e0e0e0;
+            border-radius: 15px;
+            position: relative;
+            overflow: hidden;
+            border: 2px solid #ccc;
+        }
+        .gauge-fill {
+            position: absolute;
+            bottom: 0;
+            left: 0;
+            width: 100%;
+            height: 0%;
+            border-radius: 12px;
+            transition: height 0.06s linear;
+        }
+        #extGaugeFill { background: linear-gradient(0deg, #ff9800, #ffeb3b); }
+        #flexGaugeFill { background: linear-gradient(0deg, #e91e63, #ff80ab); }
+
+        .gauge-marker {
+            position: absolute;
+            left: -2px;
+            width: 34px;
+            height: 4px;
+            background: #212121;
+            bottom: 40%;
+            z-index: 2;
+        }
+        .gauge-num { font-size: 14px; font-weight: bold; margin-top: 6px; font-family: monospace; }
+
+        /* ================= BOTTOM-LEFT THERAPIST DRAWER ================= */
+        #panel-wrapper {
+            position: absolute;
+            bottom: 20px;
+            left: 20px;
+            z-index: 15;
+            display: flex;
+            flex-direction: column;
+            align-items: flex-start;
+            gap: 8px;
+        }
+
+        #togglePanelBtn {
+            background: rgba(255, 255, 255, 0.95);
+            color: #333;
+            border: 3px solid #ff9800;
+            padding: 8px 16px;
+            border-radius: 25px;
+            font-size: 14px;
+            font-weight: bold;
+            cursor: pointer;
+            box-shadow: 0 5px 12px rgba(0,0,0,0.2);
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .status-dot {
+            width: 11px;
+            height: 11px;
+            border-radius: 50%;
+            background: #ef5350;
+            display: inline-block;
+        }
+        .status-dot.connected { background: #4caf50; box-shadow: 0 0 8px #4caf50; }
+
+        #control-panel {
+            width: 300px;
+            background: rgba(255, 255, 255, 0.96);
+            padding: 14px 16px;
+            border-radius: 22px;
+            border: 4px solid #ff9800;
+            box-shadow: 0 12px 26px rgba(0, 0, 0, 0.28);
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+            max-height: 78vh;
+            overflow-y: auto;
+        }
+        #control-panel.collapsed { display: none; }
+
+        #control-panel h3 {
+            margin: 0;
+            color: #ff5722;
+            text-align: center;
+            font-size: 18px;
+        }
+
+        .settings-row { display: flex; gap: 8px; }
+        #thresholdRow.right-hand { flex-direction: row-reverse; }
+
+        .setting-card {
+            background: #f4f6f8;
+            padding: 7px 8px;
+            border-radius: 10px;
+            flex: 1;
+            text-align: center;
+            font-size: 12px;
+            font-weight: bold;
+        }
+
+        select, input[type=range] {
+            width: 100%;
+            margin-top: 4px;
+            border-radius: 6px;
+            font-family: inherit;
+            font-size: 12px;
+            padding: 3px;
+        }
+
+        .btn {
+            background-color: #4caf50;
+            color: white;
+            border: none;
+            padding: 10px 14px;
+            font-size: 15px;
+            font-weight: bold;
+            border-radius: 14px;
+            cursor: pointer;
+            box-shadow: 0 4px #2e7d32;
+            transition: transform 0.08s;
+            font-family: inherit;
+        }
+        .btn:active { transform: translateY(3px); box-shadow: 0 1px #2e7d32; }
+        .btn:disabled { opacity: 0.55; cursor: not-allowed; }
+
+        .btn-blue { background-color: #2196f3; box-shadow: 0 4px #1565c0; }
+        .btn-blue:active { box-shadow: 0 1px #1565c0; }
+        .btn-orange { background-color: #ff9800; box-shadow: 0 4px #e65100; }
+        .btn-orange:active { box-shadow: 0 1px #e65100; }
+        .btn-gray { background-color: #78909c; box-shadow: 0 4px #455a64; }
+        .btn-gray:active { box-shadow: 0 1px #455a64; }
+        .btn-red { background-color: #ef5350; box-shadow: 0 4px #c62828; font-size: 12px; padding: 6px 10px; }
+
+        .conn-row { display: flex; gap: 6px; }
+        .conn-row .btn { flex: 1; }
+
+        /* Hand Toggle Pills in Welcome Modal */
+        .hand-picker-box {
+            background: #f5f7fa;
+            border: 2px solid #dfe6ee;
+            border-radius: 16px;
+            padding: 10px 12px;
+            margin-bottom: 16px;
+        }
+        .hand-picker-label {
+            font-size: 13px;
+            font-weight: bold;
+            color: #455a64;
+            margin-bottom: 8px;
+        }
+        .hand-btn-group {
+            display: flex;
+            gap: 8px;
+        }
+        .hand-toggle-btn {
+            flex: 1;
+            padding: 9px 10px;
+            border-radius: 12px;
+            border: 3px solid #cfd8dc;
+            background: #fff;
+            color: #37474f;
+            font-family: inherit;
+            font-size: 14px;
+            font-weight: bold;
+            cursor: pointer;
+            transition: 0.12s;
+        }
+        .hand-toggle-btn.active {
+            border-color: #ff9800;
+            background: #fff3e0;
+            color: #e65100;
+            box-shadow: 0 3px 10px rgba(255, 152, 0, 0.25);
+        }
+        .hand-mapping-hint {
+            font-size: 12px;
+            color: #546e7a;
+            margin-top: 6px;
+        }
+
+        /* ================= WELCOME / CALIBRATION / END MODALS ================= */
+        .modal-card {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            width: 470px;
+            max-width: 92vw;
+            background: rgba(255, 255, 255, 0.97);
+            padding: 26px 30px;
+            border-radius: 28px;
+            border: 6px solid #29b6f6;
+            box-shadow: 0 24px 55px rgba(0, 0, 0, 0.4);
+            text-align: center;
+            display: none;
+            z-index: 25;
+        }
+
+        .modal-badge {
+            display: inline-block;
+            background: #e1f5fe;
+            color: #0277bd;
+            font-size: 13px;
+            font-weight: bold;
+            padding: 4px 14px;
+            border-radius: 20px;
+            margin-bottom: 6px;
+        }
+
+        .modal-card h2 {
+            margin: 6px 0 8px 0;
+            font-size: 30px;
+            color: #ff5722;
+        }
+
+        .modal-card p {
+            font-size: 16px;
+            color: #444;
+            margin: 0 0 16px 0;
+            line-height: 1.4;
+        }
+
+        .progress-track {
+            width: 100%;
+            height: 22px;
+            background: #e0e0e0;
+            border-radius: 12px;
+            overflow: hidden;
+            margin-bottom: 14px;
+            border: 2px solid #ccc;
+        }
+
+        #cal-timer-bar {
+            width: 0%;
+            height: 100%;
+            background: linear-gradient(90deg, #66bb6a, #43a047);
+            transition: width 0.06s linear;
+        }
+
+        .live-meter-wrap {
+            background: #263238;
+            border-radius: 14px;
+            padding: 12px;
+            margin-bottom: 16px;
+            color: #fff;
+        }
+
+        .meter-label-row {
+            display: flex;
+            justify-content: space-between;
+            font-size: 14px;
+            margin-bottom: 6px;
+            font-family: monospace;
+        }
+
+        .meter-bar-bg {
+            width: 100%;
+            height: 16px;
+            background: #455a64;
+            border-radius: 8px;
+            overflow: hidden;
+        }
+
+        #cal-power-bar {
+            width: 0%;
+            height: 100%;
+            background: #ffb86c;
+            transition: width 0.05s linear;
+        }
+
+        #cal-results-box {
+            display: none;
+            background: #f1f8e9;
+            border: 2px solid #8bc34a;
+            border-radius: 14px;
+            padding: 12px;
+            margin-bottom: 16px;
+            font-size: 15px;
+        }
+
+        .btn-row {
+            display: flex;
+            gap: 10px;
+            justify-content: center;
+            flex-wrap: wrap;
+        }
+
+        /* End Screen Stars & Clinical Summary */
+        #end-screen { border-color: #4caf50; }
+        .star-row { font-size: 52px; margin: 6px 0 10px 0; letter-spacing: 6px; }
+        .clinical-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 8px;
+            background: #f5f7fa;
+            border-radius: 14px;
+            padding: 12px;
+            margin-bottom: 18px;
+            font-size: 14px;
+            text-align: left;
+            border: 2px solid #e0e6ed;
+        }
+        .clinical-item span { font-weight: bold; color: #1976d2; float: right; }
+
+        .hint-note {
+            font-size: 12px;
+            color: #666;
+            margin-top: 8px;
+        }
+    </style>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+</head>
+<body>
+
+    <!-- Top Kid-Friendly HUD -->
+    <div id="top-hud">
+        <div class="hud-group">
+            <div class="stat-pill" id="timerPill">⏱️ <span id="timeText">02:00</span></div>
+            <div class="stat-pill" id="streakPill">🔥 <span id="streakText">0</span> Streak!</div>
+        </div>
+        <div class="hud-group">
+            <div class="stat-pill" id="scorePill">🦴 <span id="scoreText">0</span></div>
+            <button class="icon-btn" id="pauseBtn" title="Pause / Resume">⏸️</button>
+            <button class="icon-btn" id="muteBtn" title="Toggle Sound">🔊</button>
+        </div>
+    </div>
+
+    <!-- Floating Positive Reinforcement Words -->
+    <div id="praise-container"></div>
+
+    <!-- Right-Side Child Biofeedback Gauges (Auto-flips left/right with Hand Selection) -->
+    <div id="biofeedback-hud">
+        <div class="power-gauge" id="extGaugeBox">
+            <div class="gauge-title" id="extGaugeTitle" style="color:#e65100;">👈 LEFT<br>Extend</div>
+            <div class="gauge-tube">
+                <div class="gauge-fill" id="extGaugeFill"></div>
+                <div class="gauge-marker" id="extMarker"></div>
+            </div>
+            <div class="gauge-num" id="liveExt">0</div>
+        </div>
+        <div class="power-gauge" id="flexGaugeBox">
+            <div class="gauge-title" id="flexGaugeTitle" style="color:#c2185b;">RIGHT 👉<br>Flex</div>
+            <div class="gauge-tube">
+                <div class="gauge-fill" id="flexGaugeFill"></div>
+                <div class="gauge-marker" id="flexMarker"></div>
+            </div>
+            <div class="gauge-num" id="liveFlex">0</div>
+        </div>
+    </div>
+
+    <!-- Bottom-Left Collapsible Therapist Control Panel -->
+    <div id="panel-wrapper">
+        <div id="control-panel">
+            <h3>🩺 Therapist Controls</h3>
+
+            <div class="conn-row">
+                <button id="connectBtn" class="btn">🔌 Connect ESP32</button>
+                <button id="disconnectBtn" class="btn btn-red" style="display:none; flex:0;">✖</button>
+            </div>
+
+            <div class="settings-row">
+                <div class="setting-card">
+                    <label>Training Hand</label>
+                    <select id="handSide">
+                        <option value="left" selected>🤚 Left Hand (Ext=L / Flex=R)</option>
+                        <option value="right">✋ Right Hand (Flex=L / Ext=R)</option>
+                    </select>
+                </div>
+            </div>
+
+            <div class="settings-row" id="thresholdRow">
+                <div class="setting-card">
+                    <div><span id="extSliderLabel">👈 Left (Ext): </span><span id="extVal">100</span></div>
+                    <input type="range" id="extThresh" min="15" max="800" value="100">
+                </div>
+                <div class="setting-card">
+                    <div><span id="flexSliderLabel">Right (Flex) 👉: </span><span id="flexVal">100</span></div>
+                    <input type="range" id="flexThresh" min="15" max="800" value="100">
+                </div>
+            </div>
+
+            <div class="settings-row">
+                <div class="setting-card">
+                    <label>Speed</label>
+                    <select id="gameSpeed">
+                        <option value="8">🐌 Very Slow</option>
+                        <option value="13">🐢 Slow</option>
+                        <option value="19" selected>🐕 Normal</option>
+                        <option value="26">🐆 Fast</option>
+                    </select>
+                </div>
+                <div class="setting-card">
+                    <label>Session Time</label>
+                    <select id="gameTime">
+                        <option value="60">1 Minute</option>
+                        <option value="120" selected>2 Minutes</option>
+                        <option value="300">5 Minutes</option>
+                        <option value="999999">Endless</option>
+                    </select>
+                </div>
+            </div>
+
+            <div class="settings-row">
+                <div class="setting-card">
+                    <label>Lanes</label>
+                    <select id="laneMode">
+                        <option value="2" selected>2 Lanes (Ext/Flex)</option>
+                        <option value="3">3 Lanes (+Rest Mid)</option>
+                    </select>
+                </div>
+                <div class="setting-card">
+                    <label>Exercise Pattern</label>
+                    <select id="spawnPattern">
+                        <option value="alternating" selected>Alternating L/R</option>
+                        <option value="ext_focus">Extension Focus (70%)</option>
+                        <option value="random">Adventure Mix</option>
+                    </select>
+                </div>
+            </div>
+
+            <div class="settings-row">
+                <div class="setting-card">
+                    <label>World Theme</label>
+                    <select id="worldTheme">
+                        <option value="meadow" selected>☀️ Sunny Meadow</option>
+                        <option value="beach">🏖️ Beach Boardwalk</option>
+                        <option value="sunset">🌅 Candy Sunset</option>
+                    </select>
+                </div>
+            </div>
+
+            <button id="recalBtn" class="btn btn-orange" style="display:none;">🎯 Calibrate Patient</button>
+            <button id="startBtn" class="btn btn-blue">▶️ Start New Round</button>
+            <div class="hint-note" style="text-align:center;">Tip: Arrow keys also work for demo/testing.</div>
+        </div>
+
+        <button id="togglePanelBtn">
+            <span class="status-dot" id="connDot"></span>
+            <span id="toggleText">Hide Controls</span>
+        </button>
+    </div>
+
+    <!-- Welcome Modal -->
+    <div class="modal-card" id="welcome-modal" style="display:block;">
+        <div class="modal-badge">CP NEURO-REHABILITATION GAME</div>
+        <h2>🐶 Barnaby's Meadow Run!</h2>
+        <p>Help Barnaby catch yummy bones and golden stars by moving your wrist! Select the child's hand below, then connect once.</p>
+
+        <div class="hand-picker-box">
+            <div class="hand-picker-label">Select Patient's Training Hand:</div>
+            <div class="hand-btn-group">
+                <button type="button" class="hand-toggle-btn active" id="pickLeftBtn">🤚 Left Hand</button>
+                <button type="button" class="hand-toggle-btn" id="pickRightBtn">✋ Right Hand</button>
+            </div>
+            <div class="hand-mapping-hint" id="handMappingHint">Left Hand: Extension = Left 👈 | Flexion = Right 👉</div>
+        </div>
+
+        <div class="btn-row">
+            <button id="welcomeConnectBtn" class="btn">🔌 Connect ESP32-S3</button>
+            <button id="welcomeDemoBtn" class="btn btn-blue">🎮 Try Keyboard Demo</button>
+        </div>
+        <div class="hint-note" id="autoConnStatus"></div>
+    </div>
+
+    <!-- Guided Patient Calibration Wizard -->
+    <div class="modal-card" id="calibration-modal">
+        <div class="modal-badge" id="cal-badge">PATIENT CALIBRATION</div>
+        <h2 id="cal-title">🎯 Custom Puppy Power</h2>
+        <p id="cal-instruction">We will measure Rest, Extension, and Flexion to set custom thresholds for this child.</p>
+
+        <div class="progress-track">
+            <div id="cal-timer-bar"></div>
+        </div>
+
+        <div class="live-meter-wrap" id="cal-meter-box">
+            <div class="meter-label-row">
+                <span id="cal-meter-label">Waiting...</span>
+                <span id="cal-meter-value">0</span>
+            </div>
+            <div class="meter-bar-bg">
+                <div id="cal-power-bar"></div>
+            </div>
+        </div>
+
+        <div id="cal-results-box">
+            <div><span id="resExtArrow">👈</span> <strong>Extension Threshold:</strong> <span id="resExt">0</span> (Peak: <span id="peakExt">0</span>)</div>
+            <div style="margin-top:6px;"><span id="resFlexArrow">👉</span> <strong>Flexion Threshold:</strong> <span id="resFlex">0</span> (Peak: <span id="peakFlex">0</span>)</div>
+            <div style="font-size:12px; color:#555; margin-top:6px;">Manual sliders remain active anytime in Therapist Controls.</div>
+        </div>
+
+        <div class="btn-row">
+            <button id="calActionBtn" class="btn">▶️ Step 1: Relax Arm</button>
+            <button id="calSkipBtn" class="btn btn-gray">Skip (Use Sliders)</button>
+        </div>
+    </div>
+
+    <!-- Pause Overlay -->
+    <div class="modal-card" id="pause-modal">
+        <div class="modal-badge">GAME PAUSED</div>
+        <h2>🐾 Rest Break!</h2>
+        <p>Barnaby is taking a quick breather. Your ESP32 sensor is still connected and ready.</p>
+        <div class="btn-row">
+            <button id="resumeBtn" class="btn">▶️ Resume</button>
+            <button id="pauseRecalBtn" class="btn btn-orange">🎯 Recalibrate</button>
+            <button id="pauseRestartBtn" class="btn btn-blue">🔄 Restart Round</button>
+        </div>
+    </div>
+
+    <!-- End Screen Overlay (NO RELOAD, NO RECONNECT NEEDED) -->
+    <div class="modal-card" id="end-screen">
+        <div class="modal-badge">SESSION COMPLETE</div>
+        <h2 id="endHeadline">🎉 Amazing Job! 🎉</h2>
+        <div class="star-row" id="endStars">⭐⭐⭐</div>
+        <div class="clinical-grid">
+            <div class="clinical-item">Score <span id="finalScore">0</span></div>
+            <div class="clinical-item">Treats Caught <span id="finalCatchRate">0/0</span></div>
+            <div class="clinical-item"><em id="endExtLabel" style="font-style:normal;">Ext Reps (Left)</em> <span id="finalExtReps">0</span></div>
+            <div class="clinical-item"><em id="endFlexLabel" style="font-style:normal;">Flex Reps (Right)</em> <span id="finalFlexReps">0</span></div>
+            <div class="clinical-item">Best Streak <span id="finalStreak">0</span></div>
+            <div class="clinical-item">Peak Ext / Flex <span id="finalPeaks">0 / 0</span></div>
+        </div>
+        <div class="btn-row">
+            <button id="playAgainBtn" class="btn">▶️ Play Again!</button>
+            <button id="endRecalBtn" class="btn btn-orange">🎯 Recalibrate</button>
+            <button id="exportCsvBtn" class="btn btn-blue">📊 Save CSV</button>
+        </div>
+        <div class="hint-note">Sensor stays connected automatically — click Play Again anytime!</div>
+    </div>
+
+    <script>
+        // ============================================================
+        // 0. HAND SIDE CONFIGURATION (LEFT vs RIGHT HAND MAPPING)
+        // ============================================================
+        let handSide = 'left'; // 'left': Ext=Left, Flex=Right | 'right': Ext=Right, Flex=Left
+
+        function getExtLaneIndex() {
+            return handSide === 'left' ? 0 : (laneCount === 2 ? 1 : 2);
+        }
+
+        function getFlexLaneIndex() {
+            return handSide === 'left' ? (laneCount === 2 ? 1 : 2) : 0;
+        }
+
+        function setHandSide(side) {
+            handSide = (side === 'right') ? 'right' : 'left';
+            const isRight = (handSide === 'right');
+
+            // Sync dropdown & Welcome toggle buttons
+            document.getElementById('handSide').value = handSide;
+            document.getElementById('pickLeftBtn').classList.toggle('active', !isRight);
+            document.getElementById('pickRightBtn').classList.toggle('active', isRight);
+            document.getElementById('handMappingHint').innerText = isRight
+                ? 'Right Hand: Flexion = Left 👈 | Extension = Right 👉'
+                : 'Left Hand: Extension = Left 👈 | Flexion = Right 👉';
+
+            // Visually mirror biofeedback gauges & sliders so Left stays on Left
+            document.getElementById('biofeedback-hud').classList.toggle('right-hand', isRight);
+            document.getElementById('thresholdRow').classList.toggle('right-hand', isRight);
+
+            // Update gauge titles
+            document.getElementById('extGaugeTitle').innerHTML = isRight ? 'RIGHT 👉<br>Extend' : '👈 LEFT<br>Extend';
+            document.getElementById('flexGaugeTitle').innerHTML = isRight ? '👈 LEFT<br>Flex' : 'RIGHT 👉<br>Flex';
+
+            // Update slider labels
+            document.getElementById('extSliderLabel').innerText = isRight ? 'Right (Ext) 👉: ' : '👈 Left (Ext): ';
+            document.getElementById('flexSliderLabel').innerText = isRight ? '👈 Left (Flex): ' : 'Right (Flex) 👉: ';
+
+            // Update calibration results & end-screen labels
+            document.getElementById('resExtArrow').innerText = isRight ? '👉' : '👈';
+            document.getElementById('resFlexArrow').innerText = isRight ? '👈' : '👉';
+            document.getElementById('endExtLabel').innerText = isRight ? 'Ext Reps (Right)' : 'Ext Reps (Left)';
+            document.getElementById('endFlexLabel').innerText = isRight ? 'Flex Reps (Left)' : 'Flex Reps (Right)';
+
+            // Refresh calibration intro copy if sitting on step 0
+            if (gameState === 'CALIBRATING' && calStep === 0 && !calActivePhase) {
+                calInstruction.innerText = isRight
+                    ? 'Right Hand Mode: Step 1: Relax arm. Step 2: Lift wrist (Extension = Right). Step 3: Curl wrist (Flexion = Left).'
+                    : 'Left Hand Mode: Step 1: Relax arm. Step 2: Lift wrist (Extension = Left). Step 3: Curl wrist (Flexion = Right).';
+            }
+        }
+
+        document.getElementById('handSide').addEventListener('change', (e) => setHandSide(e.target.value));
+        document.getElementById('pickLeftBtn').addEventListener('click', () => setHandSide('left'));
+        document.getElementById('pickRightBtn').addEventListener('click', () => setHandSide('right'));
+
+        // ============================================================
+        // 1. WEB AUDIO SYNTHESIZER (Joyful Pentatonic Sounds)
+        // ============================================================
+        let audioCtx = null;
+        let isMuted = false;
+        const pentatonicNotes = [523.25, 587.33, 659.25, 783.99, 880.00, 1046.50, 1174.66, 1318.51];
+
+        function initAudio() {
+            if (!audioCtx) {
+                audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+            }
+            if (audioCtx.state === 'suspended') audioCtx.resume();
+        }
+
+        function playTone(freq, duration = 0.16, type = 'sine', volume = 0.22, delay = 0) {
+            if (isMuted || !audioCtx) return;
+            const now = audioCtx.currentTime + delay;
+            const osc = audioCtx.createOscillator();
+            const gain = audioCtx.createGain();
+            osc.type = type;
+            osc.frequency.setValueAtTime(freq, now);
+            osc.connect(gain);
+            gain.connect(audioCtx.destination);
+            gain.gain.setValueAtTime(0.001, now);
+            gain.gain.linearRampToValueAtTime(volume, now + 0.015);
+            gain.gain.exponentialRampToValueAtTime(0.001, now + duration);
+            osc.start(now);
+            osc.stop(now + duration + 0.02);
+        }
+
+        function playCatchSound(streakCount, isGolden = false) {
+            if (isMuted || !audioCtx) return;
+            const noteIdx = Math.min(pentatonicNotes.length - 1, (streakCount - 1) % pentatonicNotes.length);
+            const baseFreq = pentatonicNotes[noteIdx];
+            playTone(baseFreq, 0.22, 'sine', 0.25, 0);
+            playTone(baseFreq * 1.25, 0.28, 'triangle', 0.18, 0.07);
+            if (isGolden) {
+                playTone(baseFreq * 1.5, 0.35, 'sine', 0.22, 0.14);
+                playTone(baseFreq * 2.0, 0.40, 'triangle', 0.16, 0.21);
+            }
+        }
+
+        function playBark() {
+            if (isMuted || !audioCtx) return;
+            const now = audioCtx.currentTime;
+            const osc = audioCtx.createOscillator();
+            const gain = audioCtx.createGain();
+            osc.type = 'triangle';
+            osc.frequency.setValueAtTime(340, now);
+            osc.frequency.exponentialRampToValueAtTime(560, now + 0.05);
+            osc.frequency.exponentialRampToValueAtTime(280, now + 0.13);
+            osc.connect(gain);
+            gain.connect(audioCtx.destination);
+            gain.gain.setValueAtTime(0.001, now);
+            gain.gain.linearRampToValueAtTime(0.18, now + 0.02);
+            gain.gain.exponentialRampToValueAtTime(0.001, now + 0.14);
+            osc.start(now);
+            osc.stop(now + 0.15);
+        }
+
+        function playFanfare() {
+            if (isMuted || !audioCtx) return;
+            const chord = [523.25, 659.25, 783.99, 1046.50];
+            chord.forEach((f, idx) => playTone(f, 0.45, 'triangle', 0.2, idx * 0.11));
+        }
+
+        document.getElementById('muteBtn').addEventListener('click', () => {
+            isMuted = !isMuted;
+            document.getElementById('muteBtn').innerText = isMuted ? '🔇' : '🔊';
+        });
+
+        // ============================================================
+        // 2. PERSISTENT WEB SERIAL MANAGER (NEVER DROPS BETWEEN GAMES)
+        // ============================================================
+        let serialPort = null;
+        let serialReader = null;
+        let isSerialConnected = false;
+        let keepReading = false;
+
+        function updateConnectionUI(connected, label = '') {
+            isSerialConnected = connected;
+            const dot = document.getElementById('connDot');
+            const btn = document.getElementById('connectBtn');
+            const discBtn = document.getElementById('disconnectBtn');
+            const recalBtn = document.getElementById('recalBtn');
+
+            dot.classList.toggle('connected', connected);
+            if (connected) {
+                btn.innerText = '✅ ESP32 Connected';
+                btn.className = 'btn btn-gray';
+                btn.disabled = true;
+                discBtn.style.display = 'inline-block';
+                recalBtn.style.display = 'block';
+                document.getElementById('autoConnStatus').innerText = label || 'ESP32-S3 is connected and ready!';
+            } else {
+                btn.innerText = '🔌 Connect ESP32';
+                btn.className = 'btn';
+                btn.disabled = false;
+                discBtn.style.display = 'none';
+                recalBtn.style.display = 'none';
+                document.getElementById('autoConnStatus').innerText = label;
+            }
+        }
+
+        async function openSerialPort(port, openCalWizard = true) {
+            try {
+                if (!port.readable) {
+                    await port.open({ baudRate: 115200 });
+                }
+                serialPort = port;
+                keepReading = true;
+                updateConnectionUI(true);
+                document.getElementById('welcome-modal').style.display = 'none';
+                startSerialReadLoop();
+
+                if (openCalWizard) {
+                    openCalibrationWizard();
+                }
+            } catch (err) {
+                console.error('Serial open error:', err);
+                updateConnectionUI(false, 'Close Arduino IDE if COM port is busy, then click Connect.');
+            }
+        }
+
+        async function requestAndConnectSerial() {
+            initAudio();
+            if (!('serial' in navigator)) {
+                alert('Please open this file in Google Chrome or Microsoft Edge to use Web Serial.');
+                return;
+            }
+            if (isSerialConnected) {
+                openCalibrationWizard();
+                return;
+            }
+            try {
+                const port = await navigator.serial.requestPort();
+                await openSerialPort(port, true);
+            } catch (err) {
+                console.log('Port selection cancelled or failed:', err);
+            }
+        }
+
+        async function disconnectSerial() {
+            keepReading = false;
+            try {
+                if (serialReader) {
+                    await serialReader.cancel();
+                    serialReader.releaseLock();
+                    serialReader = null;
+                }
+                if (serialPort) {
+                    await serialPort.close();
+                    serialPort = null;
+                }
+            } catch (err) {
+                console.warn('Disconnect cleanup:', err);
+            }
+            updateConnectionUI(false, 'Disconnected.');
+        }
+
+        async function sendSerialCommand(cmd) {
+            if (!serialPort || !serialPort.writable) return;
+            try {
+                const writer = serialPort.writable.getWriter();
+                await writer.write(new TextEncoder().encode(cmd));
+                writer.releaseLock();
+            } catch (err) {
+                console.warn('Serial write warning:', err);
+            }
+        }
+
+        async function startSerialReadLoop() {
+            const decoder = new TextDecoder();
+            let buffer = '';
+            while (serialPort && serialPort.readable && keepReading) {
+                serialReader = serialPort.readable.getReader();
+                try {
+                    while (true) {
+                        const { value, done } = await serialReader.read();
+                        if (done) break;
+                        buffer += decoder.decode(value, { stream: true });
+                        const lines = buffer.split('\n');
+                        buffer = lines.pop();
+
+                        for (const rawLine of lines) {
+                            const line = rawLine.trim();
+                            if (!line) continue;
+                            const parts = line.split(',');
+                            if (parts.length === 2) {
+                                const flex = parseFloat(parts[0]);
+                                const ext = parseFloat(parts[1]);
+                                if (!isNaN(flex) && !isNaN(ext)) {
+                                    handleIncomingEMG(flex, ext);
+                                }
+                            }
+                        }
+                    }
+                } catch (err) {
+                    console.warn('Serial read interrupted:', err);
+                } finally {
+                    try { serialReader.releaseLock(); } catch (_) {}
+                }
+            }
+        }
+
+        // Auto-reconnect on load if browser already remembers this ESP32-S3
+        window.addEventListener('load', async () => {
+            if ('serial' in navigator) {
+                navigator.serial.addEventListener('disconnect', () => {
+                    if (isSerialConnected) {
+                        keepReading = false;
+                        serialPort = null;
+                        updateConnectionUI(false, 'ESP32 unplugged. Plug back in and click Connect.');
+                    }
+                });
+                try {
+                    const authorizedPorts = await navigator.serial.getPorts();
+                    if (authorizedPorts.length > 0) {
+                        document.getElementById('autoConnStatus').innerText = 'Found paired ESP32-S3! Auto-connecting...';
+                        await openSerialPort(authorizedPorts[0], true);
+                    }
+                } catch (e) {
+                    console.log('Auto-reconnect skipped:', e);
+                }
+            }
+        });
+
+        document.getElementById('connectBtn').addEventListener('click', requestAndConnectSerial);
+        document.getElementById('welcomeConnectBtn').addEventListener('click', requestAndConnectSerial);
+        document.getElementById('disconnectBtn').addEventListener('click', disconnectSerial);
+
+        // ============================================================
+        // 3. EMG PROCESSING, BIOFEEDBACK GAUGES & REP TRACKING
+        // ============================================================
+        const extSlider = document.getElementById('extThresh');
+        const flexSlider = document.getElementById('flexThresh');
+
+        function updateGaugeMarkers() {
+            const extT = parseFloat(extSlider.value);
+            const flexT = parseFloat(flexSlider.value);
+            document.getElementById('extVal').innerText = Math.round(extT);
+            document.getElementById('flexVal').innerText = Math.round(flexT);
+
+            const extScale = Math.max(250, extT * 2.2);
+            const flexScale = Math.max(250, flexT * 2.2);
+            document.getElementById('extMarker').style.bottom = Math.min(92, (extT / extScale) * 100) + '%';
+            document.getElementById('flexMarker').style.bottom = Math.min(92, (flexT / flexScale) * 100) + '%';
+        }
+        extSlider.addEventListener('input', updateGaugeMarkers);
+        flexSlider.addEventListener('input', updateGaugeMarkers);
+        updateGaugeMarkers();
+
+        let lastMuscleState = 'REST'; // 'REST' | 'EXT' | 'FLEX'
+        let sessionStats = {
+            score: 0,
+            caught: 0,
+            spawned: 0,
+            streak: 0,
+            bestStreak: 0,
+            extReps: 0,
+            flexReps: 0,
+            peakExt: 0,
+            peakFlex: 0,
+            durationSec: 0
+        };
+
+        function handleIncomingEMG(flex, ext) {
+            const tExt = parseFloat(extSlider.value);
+            const tFlex = parseFloat(flexSlider.value);
+
+            // Update child-friendly vertical power bars
+            document.getElementById('liveExt').innerText = Math.round(ext);
+            document.getElementById('liveFlex').innerText = Math.round(flex);
+
+            const extScale = Math.max(250, tExt * 2.2);
+            const flexScale = Math.max(250, tFlex * 2.2);
+            document.getElementById('extGaugeFill').style.height = Math.min(100, (ext / extScale) * 100) + '%';
+            document.getElementById('flexGaugeFill').style.height = Math.min(100, (flex / flexScale) * 100) + '%';
+
+            const extActive = ext >= tExt;
+            const flexActive = flex >= tFlex;
+            document.getElementById('extGaugeBox').classList.toggle('triggered-ext', extActive);
+            document.getElementById('flexGaugeBox').classList.toggle('triggered-flex', flexActive);
+
+            // Feed calibration wizard if running
+            if (calActivePhase === 'EXT') {
+                calSamplesExt.push(ext);
+                updateCalMeter(ext, '#ff9800');
+            } else if (calActivePhase === 'FLEX') {
+                calSamplesFlex.push(flex);
+                updateCalMeter(flex, '#ec407a');
+            } else if (calActivePhase === 'REST') {
+                updateCalMeter(Math.max(flex, ext), '#29b6f6');
+            }
+
+            if (gameState !== 'PLAYING') return;
+
+            // Track session peak effort
+            if (ext > sessionStats.peakExt) sessionStats.peakExt = ext;
+            if (flex > sessionStats.peakFlex) sessionStats.peakFlex = flex;
+
+            // Determine dominant intent: if both pass threshold, highest value wins
+            let intent = 'REST';
+            if (extActive && !flexActive) {
+                intent = 'EXT';
+            } else if (flexActive && !extActive) {
+                intent = 'FLEX';
+            } else if (extActive && flexActive) {
+                if (ext > flex) {
+                    intent = 'EXT';
+                } else if (flex > ext) {
+                    intent = 'FLEX';
+                } else {
+                    intent = lastMuscleState !== 'REST' ? lastMuscleState : 'EXT';
+                }
+            }
+
+            // Count distinct muscle repetitions
+            if (intent === 'EXT' && lastMuscleState !== 'EXT') sessionStats.extReps++;
+            if (intent === 'FLEX' && lastMuscleState !== 'FLEX') sessionStats.flexReps++;
+            lastMuscleState = intent;
+
+            // Map intent to lane using selected Hand Side (Left vs Right)
+            const extLane = getExtLaneIndex();
+            const flexLane = getFlexLaneIndex();
+
+            if (laneCount === 2) {
+                if (intent === 'EXT') targetLaneIndex = extLane;
+                else if (intent === 'FLEX') targetLaneIndex = flexLane;
+            } else {
+                if (intent === 'EXT') targetLaneIndex = extLane;
+                else if (intent === 'FLEX') targetLaneIndex = flexLane;
+                else targetLaneIndex = 1; // Middle Rest lane
+            }
+        }
+
+        // Keyboard support for effortless therapist demo/testing
+        window.addEventListener('keydown', (e) => {
+            if (gameState !== 'PLAYING') return;
+            if (e.key === 'ArrowLeft' || e.key === 'a' || e.key === 'A') {
+                targetLaneIndex = 0;
+                if (handSide === 'left') sessionStats.extReps++;
+                else sessionStats.flexReps++;
+            } else if (e.key === 'ArrowRight' || e.key === 'd' || e.key === 'D') {
+                targetLaneIndex = laneCount === 2 ? 1 : 2;
+                if (handSide === 'left') sessionStats.flexReps++;
+                else sessionStats.extReps++;
+            } else if ((e.key === 'ArrowDown' || e.key === ' ') && laneCount === 3) {
+                targetLaneIndex = 1;
+            }
+        });
+
+        // ============================================================
+        // 4. GUIDED 3-STEP PATIENT CALIBRATION WIZARD
+        // ============================================================
+        const calModal = document.getElementById('calibration-modal');
+        const calBadge = document.getElementById('cal-badge');
+        const calTitle = document.getElementById('cal-title');
+        const calInstruction = document.getElementById('cal-instruction');
+        const calTimerBar = document.getElementById('cal-timer-bar');
+        const calMeterBox = document.getElementById('cal-meter-box');
+        const calMeterLabel = document.getElementById('cal-meter-label');
+        const calMeterValue = document.getElementById('cal-meter-value');
+        const calPowerBar = document.getElementById('cal-power-bar');
+        const calResultsBox = document.getElementById('cal-results-box');
+        const calActionBtn = document.getElementById('calActionBtn');
+        const calSkipBtn = document.getElementById('calSkipBtn');
+
+        let calStep = 0;
+        let calActivePhase = null;
+        let calInterval = null;
+        let calSamplesExt = [];
+        let calSamplesFlex = [];
+
+        function computeActiveLevel(samples) {
+            if (!samples || samples.length < 10) return 0;
+            const sorted = [...samples].sort((a, b) => a - b);
+            const startIdx = Math.floor(sorted.length * 0.70);
+            const endIdx = Math.max(startIdx + 1, Math.floor(sorted.length * 0.95));
+            let sum = 0;
+            for (let i = startIdx; i < endIdx; i++) sum += sorted[i];
+            return sum / (endIdx - startIdx);
+        }
+
+        function updateCalMeter(val, color) {
+            calMeterValue.innerText = Math.round(val);
+            calPowerBar.style.background = color;
+            calPowerBar.style.width = Math.min(100, (val / 450) * 100) + '%';
+        }
+
+        function applyThresholdToSlider(sliderEl, value) {
+            const clamped = Math.max(15, Math.round(value));
+            if (clamped > parseInt(sliderEl.max)) {
+                sliderEl.max = Math.ceil((clamped * 1.5) / 50) * 50;
+            }
+            sliderEl.value = clamped;
+            updateGaugeMarkers();
+        }
+
+        function openCalibrationWizard() {
+            gameState = 'CALIBRATING';
+            clearInterval(calInterval);
+            calActivePhase = null;
+            calStep = 0;
+            calSamplesExt = [];
+            calSamplesFlex = [];
+
+            const isRight = (handSide === 'right');
+
+            document.getElementById('welcome-modal').style.display = 'none';
+            document.getElementById('pause-modal').style.display = 'none';
+            document.getElementById('end-screen').style.display = 'none';
+
+            calModal.style.display = 'block';
+            calResultsBox.style.display = 'none';
+            calMeterBox.style.display = 'block';
+            calTimerBar.style.width = '0%';
+            calPowerBar.style.width = '0%';
+            calMeterLabel.innerText = 'Ready';
+            calMeterValue.innerText = '0';
+
+            calBadge.innerText = isRight ? 'PATIENT CALIBRATION — RIGHT HAND' : 'PATIENT CALIBRATION — LEFT HAND';
+            calTitle.innerText = '🎯 Set Barnaby\'s Super Power!';
+            calInstruction.innerText = isRight
+                ? 'Right Hand Mode: Step 1: Relax arm. Step 2: Lift wrist (Extension = Right). Step 3: Curl wrist (Flexion = Left).'
+                : 'Left Hand Mode: Step 1: Relax arm. Step 2: Lift wrist (Extension = Left). Step 3: Curl wrist (Flexion = Right).';
+            calActionBtn.innerText = '▶️ Start Step 1: Relax Arm';
+            calActionBtn.disabled = false;
+            calSkipBtn.innerText = 'Skip (Use Sliders)';
+        }
+
+        function runTimedPhase(phaseName, durationMs, onComplete) {
+            calActivePhase = phaseName;
+            calActionBtn.disabled = true;
+            const startTime = performance.now();
+            playTone(523.25, 0.14);
+
+            clearInterval(calInterval);
+            calInterval = setInterval(() => {
+                const elapsed = performance.now() - startTime;
+                calTimerBar.style.width = Math.min(100, (elapsed / durationMs) * 100) + '%';
+                if (elapsed >= durationMs) {
+                    clearInterval(calInterval);
+                    calActivePhase = null;
+                    playTone(783.99, 0.2);
+                    onComplete();
+                }
+            }, 50);
+        }
+
+        calActionBtn.addEventListener('click', () => {
+            initAudio();
+            const isRight = (handSide === 'right');
+            const extDir = isRight ? 'RIGHT' : 'LEFT';
+            const extArrow = isRight ? '👉' : '👈';
+            const flexDir = isRight ? 'LEFT' : 'RIGHT';
+            const flexArrow = isRight ? '👈' : '👉';
+
+            if (calStep === 0) {
+                calBadge.innerText = 'STEP 1 OF 3 — RESTING BASELINE';
+                calTitle.innerText = '😌 Relax Your Arm';
+                calInstruction.innerText = 'Keep your arm still and cozy for 3 seconds while the ESP32 zeros background noise...';
+                calMeterLabel.innerText = 'Resting Noise:';
+                sendSerialCommand('c');
+
+                runTimedPhase('REST', 3200, () => {
+                    calStep = 1;
+                    calTimerBar.style.width = '0%';
+                    calBadge.innerText = `STEP 2 OF 3 — MOVE ${extDir}`;
+                    calTitle.innerText = `${extArrow} Wrist Extension`;
+                    calInstruction.innerText = 'Click below, then lift the back of your hand UP/OUT steadily for 4 seconds!';
+                    calMeterLabel.innerText = 'Extensor Power (EXT):';
+                    calActionBtn.innerText = `${extArrow} Record Extension (4s)`;
+                    calActionBtn.disabled = false;
+                });
+            } else if (calStep === 1) {
+                calSamplesExt = [];
+                calTitle.innerText = `${extArrow} LIFT & HOLD!`;
+                calInstruction.innerText = 'Great! Keep lifting your hand comfortably until the green bar fills...';
+                runTimedPhase('EXT', 4000, () => {
+                    calStep = 2;
+                    calTimerBar.style.width = '0%';
+                    calBadge.innerText = `STEP 3 OF 3 — MOVE ${flexDir}`;
+                    calTitle.innerText = `${flexArrow} Wrist Flexion`;
+                    calInstruction.innerText = 'Nice work! Relax a second, then click below and curl your wrist IN/DOWN for 4 seconds.';
+                    calMeterLabel.innerText = 'Flexor Power (FLEX):';
+                    calActionBtn.innerText = `${flexArrow} Record Flexion (4s)`;
+                    calActionBtn.disabled = false;
+                });
+            } else if (calStep === 2) {
+                calSamplesFlex = [];
+                calTitle.innerText = `${flexArrow} CURL & HOLD!`;
+                calInstruction.innerText = 'Hold your wrist curled comfortably until the green bar fills...';
+                runTimedPhase('FLEX', 4000, () => {
+                    const extPeak = computeActiveLevel(calSamplesExt);
+                    const flexPeak = computeActiveLevel(calSamplesFlex);
+
+                    const extT = extPeak > 25 ? Math.max(20, Math.round(extPeak * 0.45)) : 50;
+                    const flexT = flexPeak > 25 ? Math.max(20, Math.round(flexPeak * 0.45)) : 50;
+
+                    applyThresholdToSlider(extSlider, extT);
+                    applyThresholdToSlider(flexSlider, flexT);
+
+                    document.getElementById('resExt').innerText = extT;
+                    document.getElementById('peakExt').innerText = Math.round(extPeak);
+                    document.getElementById('resFlex').innerText = flexT;
+                    document.getElementById('peakFlex').innerText = Math.round(flexPeak);
+
+                    calStep = 3;
+                    calBadge.innerText = 'CALIBRATION COMPLETE';
+                    calTitle.innerText = '✅ Barnaby Is Ready!';
+                    calInstruction.innerText = 'Thresholds set to 45% of comfortable effort. Let\'s play!';
+                    calMeterBox.style.display = 'none';
+                    calResultsBox.style.display = 'block';
+                    calActionBtn.innerText = '🎮 Start Adventure!';
+                    calActionBtn.disabled = false;
+                    calSkipBtn.innerText = '🔄 Redo';
+                    playFanfare();
+                });
+            } else if (calStep === 3) {
+                calModal.style.display = 'none';
+                startGameSession();
+            }
+        });
+
+        calSkipBtn.addEventListener('click', () => {
+            clearInterval(calInterval);
+            calActivePhase = null;
+            if (calStep === 3) {
+                openCalibrationWizard();
+            } else {
+                calModal.style.display = 'none';
+                startGameSession();
+            }
+        });
+
+        // ============================================================
+        // 5. THREE.JS 3D WORLD & PROCEDURAL TEXTURES (r128 Safe)
+        // ============================================================
+        const scene = new THREE.Scene();
+        const camera = new THREE.PerspectiveCamera(56, window.innerWidth / window.innerHeight, 0.1, 180);
+        camera.position.set(0, 7.2, 13.5);
+        camera.lookAt(0, 1.4, -14);
+
+        const renderer = new THREE.WebGLRenderer({ antialias: true });
+        renderer.setSize(window.innerWidth, window.innerHeight);
+        renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+        renderer.shadowMap.enabled = true;
+        renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+        document.body.appendChild(renderer.domElement);
+
+        // Lighting
+        const hemiLight = new THREE.HemisphereLight(0xffffff, 0x8bc34a, 0.75);
+        scene.add(hemiLight);
+
+        const dirLight = new THREE.DirectionalLight(0xfffde7, 0.85);
+        dirLight.position.set(14, 24, 16);
+        dirLight.castShadow = true;
+        dirLight.shadow.mapSize.width = 1024;
+        dirLight.shadow.mapSize.height = 1024;
+        dirLight.shadow.camera.near = 2;
+        dirLight.shadow.camera.far = 75;
+        dirLight.shadow.camera.left = -22;
+        dirLight.shadow.camera.right = 22;
+        dirLight.shadow.camera.top = 22;
+        dirLight.shadow.camera.bottom = -22;
+        scene.add(dirLight);
+
+        // Procedural Path Texture (Scrolling Cobblestone / Meadow Trail)
+        function createTrackTexture(mainColor, borderColor, dashColor) {
+            const c = document.createElement('canvas');
+            c.width = 256; c.height = 256;
+            const ctx = c.getContext('2d');
+            ctx.fillStyle = mainColor;
+            ctx.fillRect(0, 0, 256, 256);
+
+            // Soft pebbles
+            ctx.fillStyle = 'rgba(255,255,255,0.22)';
+            for (let i = 0; i < 24; i++) {
+                ctx.beginPath();
+                ctx.ellipse((i * 53) % 230 + 13, (i * 89) % 240 + 8, 9, 5, 0.3, 0, Math.PI * 2);
+                ctx.fill();
+            }
+
+            // Side trim borders
+            ctx.fillStyle = borderColor;
+            ctx.fillRect(0, 0, 14, 256);
+            ctx.fillRect(242, 0, 14, 256);
+
+            // Center dashed divider
+            ctx.fillStyle = dashColor;
+            ctx.fillRect(123, 20, 10, 90);
+            ctx.fillRect(123, 150, 10, 90);
+
+            const tex = new THREE.CanvasTexture(c);
+            tex.wrapS = THREE.RepeatWrapping;
+            tex.wrapT = THREE.RepeatWrapping;
+            tex.repeat.set(1, 18);
+            return tex;
+        }
+
+        let trackTexture = createTrackTexture('#f5deb3', '#d7b377', 'rgba(255,255,255,0.75)');
+
+        // Ground Plane
+        const groundMat = new THREE.MeshLambertMaterial({ color: 0x7cb342 });
+        const ground = new THREE.Mesh(new THREE.PlaneGeometry(160, 220), groundMat);
+        ground.rotation.x = -Math.PI / 2;
+        ground.position.z = -40;
+        ground.receiveShadow = true;
+        scene.add(ground);
+
+        // Track Plane
+        const trackMat = new THREE.MeshLambertMaterial({ map: trackTexture });
+        const track = new THREE.Mesh(new THREE.PlaneGeometry(11.6, 220), trackMat);
+        track.rotation.x = -Math.PI / 2;
+        track.position.set(0, 0.03, -40);
+        track.receiveShadow = true;
+        scene.add(track);
+
+        // Glowing Target Lane Strip (Helps children see which lane Barnaby is aiming for!)
+        const laneHighlightMat = new THREE.MeshBasicMaterial({
+            color: 0xffeb3b,
+            transparent: true,
+            opacity: 0.24,
+            side: THREE.DoubleSide
+        });
+        const laneHighlight = new THREE.Mesh(new THREE.PlaneGeometry(3.4, 90), laneHighlightMat);
+        laneHighlight.rotation.x = -Math.PI / 2;
+        laneHighlight.position.set(-2.9, 0.06, -38);
+        scene.add(laneHighlight);
+
+        // Warm Sun & Distant Rolling Hills
+        const sunGroup = new THREE.Group();
+        const sunMesh = new THREE.Mesh(
+            new THREE.SphereGeometry(6, 24, 24),
+            new THREE.MeshBasicMaterial({ color: 0xfff176 })
+        );
+        const sunGlow = new THREE.Mesh(
+            new THREE.SphereGeometry(8.5, 24, 24),
+            new THREE.MeshBasicMaterial({ color: 0xffe082, transparent: true, opacity: 0.35 })
+        );
+        sunGroup.add(sunMesh, sunGlow);
+        sunGroup.position.set(28, 34, -105);
+        scene.add(sunGroup);
+
+        const hillMat = new THREE.MeshLambertMaterial({ color: 0x689f38 });
+        const hills = [];
+        [[-38, -95, 26], [36, -102, 30], [0, -118, 36], [-62, -88, 22], [65, -92, 24]].forEach(([x, z, r]) => {
+            const h = new THREE.Mesh(new THREE.SphereGeometry(r, 20, 14), hillMat);
+            h.scale.set(1.5, 0.45, 1.0);
+            h.position.set(x, -2, z);
+            scene.add(h);
+            hills.push(h);
+        });
+
+        // Fluffy Drifting Clouds
+        const clouds = [];
+        function createCloud(x, y, z) {
+            const g = new THREE.Group();
+            const mat = new THREE.MeshLambertMaterial({ color: 0xffffff });
+            [[0, 0, 0, 2.4], [-2.1, -0.4, 0.2, 1.7], [2.1, -0.3, -0.2, 1.8], [0.8, 0.9, 0.3, 1.5]].forEach(([cx, cy, cz, r]) => {
+                const puff = new THREE.Mesh(new THREE.SphereGeometry(r, 12, 12), mat);
+                puff.position.set(cx, cy, cz);
+                g.add(puff);
+            });
+            g.position.set(x, y, z);
+            scene.add(g);
+            return g;
+        }
+        for (let i = 0; i < 8; i++) {
+            clouds.push(createCloud((Math.random() - 0.5) * 90, 16 + Math.random() * 12, -25 - Math.random() * 80));
+        }
+
+        // Stylized Roadside Scenery Pool (Trees, Fences, Flowers)
+        const sceneryItems = [];
+        const treeLeafMat = new THREE.MeshLambertMaterial({ color: 0x43a047 });
+        const treeLeafAltMat = new THREE.MeshLambertMaterial({ color: 0x66bb6a });
+        const trunkMat = new THREE.MeshLambertMaterial({ color: 0x795548 });
+        const fenceMat = new THREE.MeshLambertMaterial({ color: 0xfafafa });
+
+        function createCartoonTree(side, zPos) {
+            const g = new THREE.Group();
+            const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.35, 0.55, 3.2, 10), trunkMat);
+            trunk.position.y = 1.6;
+            trunk.castShadow = true;
+            g.add(trunk);
+
+            const canopyMat = Math.random() > 0.5 ? treeLeafMat : treeLeafAltMat;
+            const c1 = new THREE.Mesh(new THREE.SphereGeometry(2.0, 12, 12), canopyMat);
+            c1.position.set(0, 3.8, 0);
+            c1.castShadow = true;
+            const c2 = new THREE.Mesh(new THREE.SphereGeometry(1.4, 10, 10), canopyMat);
+            c2.position.set(1.1, 3.3, 0.5);
+            const c3 = new THREE.Mesh(new THREE.SphereGeometry(1.3, 10, 10), canopyMat);
+            c3.position.set(-1.1, 3.4, -0.4);
+            g.add(c1, c2, c3);
+
+            const xOffset = side * (9.5 + Math.random() * 11);
+            g.position.set(xOffset, 0, zPos);
+            const s = 0.8 + Math.random() * 0.5;
+            g.scale.set(s, s, s);
+            scene.add(g);
+            return g;
+        }
+
+        function createFenceAndFlowers(side, zPos) {
+            const g = new THREE.Group();
+            const post1 = new THREE.Mesh(new THREE.BoxGeometry(0.28, 1.5, 0.28), fenceMat);
+            post1.position.set(0, 0.75, -2.5);
+            const post2 = new THREE.Mesh(new THREE.BoxGeometry(0.28, 1.5, 0.28), fenceMat);
+            post2.position.set(0, 0.75, 2.5);
+            const railTop = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.2, 5.2), fenceMat);
+            railTop.position.set(0, 1.15, 0);
+            const railBot = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.2, 5.2), fenceMat);
+            railBot.position.set(0, 0.55, 0);
+            g.add(post1, post2, railTop, railBot);
+
+            const flowerColors = [0xff5252, 0xffeb3b, 0xff80ab, 0x40c4ff, 0xe040fb];
+            for (let i = 0; i < 3; i++) {
+                const fColor = flowerColors[Math.floor(Math.random() * flowerColors.length)];
+                const flower = new THREE.Mesh(
+                    new THREE.SphereGeometry(0.28, 8, 8),
+                    new THREE.MeshLambertMaterial({ color: fColor })
+                );
+                flower.position.set(side * (0.9 + Math.random() * 1.4), 0.25, (Math.random() - 0.5) * 4.5);
+                g.add(flower);
+            }
+
+            g.position.set(side * 6.5, 0, zPos);
+            scene.add(g);
+            return g;
+        }
+
+        for (let z = 10; z > -130; z -= 10) {
+            sceneryItems.push(createFenceAndFlowers(-1, z));
+            sceneryItems.push(createFenceAndFlowers(1, z));
+            sceneryItems.push(createCartoonTree(-1, z - Math.random() * 5));
+            sceneryItems.push(createCartoonTree(1, z - Math.random() * 5));
+        }
+
+        // Theme Switcher
+        const THEMES = {
+            meadow: {
+                sky: 0x81d4fa, ground: 0x7cb342, hill: 0x689f38,
+                leaf1: 0x43a047, leaf2: 0x66bb6a,
+                trackMain: '#f5deb3', trackBorder: '#d7b377', trackDash: 'rgba(255,255,255,0.8)',
+                sun: 0xfff176
+            },
+            beach: {
+                sky: 0x4fc3f7, ground: 0xffe082, hill: 0xffd54f,
+                leaf1: 0x26a69a, leaf2: 0x4db6ac,
+                trackMain: '#d7a86e', trackBorder: '#a67c52', trackDash: 'rgba(255,255,255,0.65)',
+                sun: 0xffee58
+            },
+            sunset: {
+                sky: 0xffab91, ground: 0x9ccc65, hill: 0xce93d8,
+                leaf1: 0xf06292, leaf2: 0xff8a65,
+                trackMain: '#fce4ec', trackBorder: '#f48fb1', trackDash: 'rgba(255,255,255,0.85)',
+                sun: 0xffcc80
+            }
+        };
+
+        function applyWorldTheme(name) {
+            const t = THEMES[name] || THEMES.meadow;
+            scene.background = new THREE.Color(t.sky);
+            scene.fog = new THREE.Fog(t.sky, 38, 125);
+            groundMat.color.setHex(t.ground);
+            hillMat.color.setHex(t.hill);
+            treeLeafMat.color.setHex(t.leaf1);
+            treeLeafAltMat.color.setHex(t.leaf2);
+            sunMesh.material.color.setHex(t.sun);
+            trackTexture = createTrackTexture(t.trackMain, t.trackBorder, t.trackDash);
+            trackMat.map = trackTexture;
+            trackMat.needsUpdate = true;
+        }
+        applyWorldTheme('meadow');
+        document.getElementById('worldTheme').addEventListener('change', (e) => applyWorldTheme(e.target.value));
+
+        // ============================================================
+        // 6. EXPRESSIVE 3D CARTOON PUPPY ("BARNABY")
+        // ============================================================
+        const dogGroup = new THREE.Group();
+        const furMat = new THREE.MeshLambertMaterial({ color: 0xf4c27a });
+        const bellyMat = new THREE.MeshLambertMaterial({ color: 0xfff3e0 });
+        const spotMat = new THREE.MeshLambertMaterial({ color: 0xa15826 });
+        const collarMat = new THREE.MeshLambertMaterial({ color: 0xe53935 });
+        const goldMat = new THREE.MeshLambertMaterial({ color: 0xffd54f });
+        const eyeBlackMat = new THREE.MeshBasicMaterial({ color: 0x1c1c1c });
+        const eyeWhiteMat = new THREE.MeshBasicMaterial({ color: 0xffffff });
+        const tongueMat = new THREE.MeshLambertMaterial({ color: 0xff6e9c });
+
+        const torsoGroup = new THREE.Group();
+        const torsoCyl = new THREE.Mesh(new THREE.CylinderGeometry(0.82, 0.78, 1.9, 18), furMat);
+        torsoCyl.rotation.x = Math.PI / 2;
+        torsoCyl.castShadow = true;
+        const torsoFront = new THREE.Mesh(new THREE.SphereGeometry(0.82, 18, 18), furMat);
+        torsoFront.position.z = -0.95;
+        torsoFront.castShadow = true;
+        const torsoBack = new THREE.Mesh(new THREE.SphereGeometry(0.78, 18, 18), furMat);
+        torsoBack.position.z = 0.95;
+        torsoBack.castShadow = true;
+
+        const backSpot = new THREE.Mesh(new THREE.SphereGeometry(0.58, 14, 14), spotMat);
+        backSpot.scale.set(1.1, 0.55, 1.2);
+        backSpot.position.set(0.28, 0.56, 0.3);
+
+        const chest = new THREE.Mesh(new THREE.SphereGeometry(0.65, 14, 14), bellyMat);
+        chest.position.set(0, -0.1, -1.15);
+
+        torsoGroup.add(torsoCyl, torsoFront, torsoBack, backSpot, chest);
+        torsoGroup.position.y = 1.35;
+        dogGroup.add(torsoGroup);
+
+        const collar = new THREE.Mesh(new THREE.TorusGeometry(0.62, 0.12, 10, 20), collarMat);
+        collar.rotation.x = Math.PI / 2.6;
+        collar.position.set(0, 1.88, -1.18);
+        const tag = new THREE.Mesh(new THREE.SphereGeometry(0.18, 12, 12), goldMat);
+        tag.position.set(0, 1.55, -1.78);
+        dogGroup.add(collar, tag);
+
+        const headGroup = new THREE.Group();
+        headGroup.position.set(0, 2.38, -1.35);
+
+        const cranium = new THREE.Mesh(new THREE.SphereGeometry(0.86, 22, 22), furMat);
+        cranium.castShadow = true;
+        headGroup.add(cranium);
+
+        const eyePatch = new THREE.Mesh(new THREE.SphereGeometry(0.45, 14, 14), spotMat);
+        eyePatch.scale.set(0.9, 1.0, 0.5);
+        eyePatch.position.set(-0.36, 0.14, -0.62);
+        headGroup.add(eyePatch);
+
+        const muzzle = new THREE.Mesh(new THREE.SphereGeometry(0.46, 16, 16), bellyMat);
+        muzzle.scale.set(1.1, 0.85, 1.15);
+        muzzle.position.set(0, -0.18, -0.78);
+        headGroup.add(muzzle);
+
+        const nose = new THREE.Mesh(new THREE.SphereGeometry(0.18, 14, 14), eyeBlackMat);
+        nose.scale.set(1.25, 0.85, 0.9);
+        nose.position.set(0, -0.05, -1.22);
+        headGroup.add(nose);
+
+        const tongue = new THREE.Mesh(new THREE.SphereGeometry(0.16, 12, 12), tongueMat);
+        tongue.scale.set(0.9, 1.4, 0.45);
+        tongue.position.set(0, -0.45, -1.04);
+        tongue.rotation.x = 0.25;
+        headGroup.add(tongue);
+
+        function createEye(xPos) {
+            const eg = new THREE.Group();
+            const pupil = new THREE.Mesh(new THREE.SphereGeometry(0.14, 14, 14), eyeBlackMat);
+            const sparkle = new THREE.Mesh(new THREE.SphereGeometry(0.05, 8, 8), eyeWhiteMat);
+            sparkle.position.set(0.05, 0.05, -0.11);
+            eg.add(pupil, sparkle);
+            eg.position.set(xPos, 0.18, -0.76);
+            return eg;
+        }
+        headGroup.add(createEye(-0.33), createEye(0.33));
+
+        function createEar(side) {
+            const pivot = new THREE.Group();
+            pivot.position.set(side * 0.72, 0.35, -0.05);
+            const earMesh = new THREE.Mesh(new THREE.SphereGeometry(0.38, 14, 14), spotMat);
+            earMesh.scale.set(0.42, 1.55, 0.85);
+            earMesh.position.set(side * 0.12, -0.48, 0.05);
+            earMesh.castShadow = true;
+            pivot.add(earMesh);
+            pivot.rotation.z = side * 0.22;
+            return pivot;
+        }
+        const earL = createEar(-1);
+        const earR = createEar(1);
+        headGroup.add(earL, earR);
+
+        dogGroup.add(headGroup);
+
+        function createLeg(x, z, mat) {
+            const pivot = new THREE.Group();
+            pivot.position.set(x, 1.05, z);
+            const upper = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.18, 0.95, 12), mat);
+            upper.position.y = -0.45;
+            upper.castShadow = true;
+            const paw = new THREE.Mesh(new THREE.SphereGeometry(0.24, 12, 12), bellyMat);
+            paw.scale.set(1.0, 0.65, 1.35);
+            paw.position.set(0, -0.92, -0.08);
+            paw.castShadow = true;
+            pivot.add(upper, paw);
+            return pivot;
+        }
+        const legFL = createLeg(-0.48, -0.82, furMat);
+        const legFR = createLeg(0.48, -0.82, spotMat);
+        const legBL = createLeg(-0.48, 0.82, spotMat);
+        const legBR = createLeg(0.48, 0.82, furMat);
+        dogGroup.add(legFL, legFR, legBL, legBR);
+
+        const tailPivot = new THREE.Group();
+        tailPivot.position.set(0, 1.65, 1.58);
+        const tailBase = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.16, 1.05, 10), spotMat);
+        tailBase.position.set(0, 0.45, 0.25);
+        tailBase.rotation.x = -0.55;
+        const tailTip = new THREE.Mesh(new THREE.SphereGeometry(0.14, 10, 10), bellyMat);
+        tailTip.position.set(0, 0.90, 0.54);
+        tailPivot.add(tailBase, tailTip);
+        dogGroup.add(tailPivot);
+
+        scene.add(dogGroup);
+
+        // ============================================================
+        // 7. COLLECTIBLES (BONES, GOLDEN STARS, RAINBOW ARCHES)
+        // ============================================================
+        const collectibles = [];
+        const arches = [];
+        const particles = [];
+
+        function createBoneMesh(isGolden = false) {
+            const group = new THREE.Group();
+            const mat = isGolden
+                ? new THREE.MeshLambertMaterial({ color: 0xffd700, emissive: 0xaa6600, emissiveIntensity: 0.45 })
+                : new THREE.MeshLambertMaterial({ color: 0xffffff, emissive: 0x333333, emissiveIntensity: 0.15 });
+
+            if (isGolden) {
+                const star = new THREE.Mesh(new THREE.OctahedronGeometry(0.95, 0), mat);
+                star.scale.set(1.0, 1.0, 0.45);
+                star.castShadow = true;
+                group.add(star);
+            } else {
+                const shaft = new THREE.Mesh(new THREE.CylinderGeometry(0.26, 0.26, 1.45, 12), mat);
+                shaft.rotation.z = Math.PI / 2;
+                shaft.castShadow = true;
+                group.add(shaft);
+
+                const knobGeo = new THREE.SphereGeometry(0.36, 12, 12);
+                [[-0.75, 0.22], [-0.75, -0.22], [0.75, 0.22], [0.75, -0.22]].forEach(([kx, ky]) => {
+                    const k = new THREE.Mesh(knobGeo, mat);
+                    k.position.set(kx, ky, 0);
+                    k.castShadow = true;
+                    group.add(k);
+                });
+            }
+
+            const ringColor = isGolden ? 0xffd700 : 0x40c4ff;
+            const shadowRing = new THREE.Mesh(
+                new THREE.RingGeometry(0.65, 1.05, 20),
+                new THREE.MeshBasicMaterial({ color: ringColor, transparent: true, opacity: 0.65, side: THREE.DoubleSide })
+            );
+            shadowRing.rotation.x = -Math.PI / 2;
+            shadowRing.position.y = -1.45;
+            group.add(shadowRing);
+
+            return group;
+        }
+
+        function createRainbowArch(zPos) {
+            const archGroup = new THREE.Group();
+            const colors = [0xff5252, 0xff9800, 0xffeb3b, 0x66bb6a, 0x29b6f6, 0xab47bc];
+            colors.forEach((col, i) => {
+                const band = new THREE.Mesh(
+                    new THREE.TorusGeometry(7.2 - i * 0.36, 0.2, 10, 32, Math.PI),
+                    new THREE.MeshLambertMaterial({ color: col, emissive: col, emissiveIntensity: 0.2 })
+                );
+                archGroup.add(band);
+            });
+            archGroup.position.set(0, 0, zPos);
+            scene.add(archGroup);
+            arches.push({ mesh: archGroup, passed: false });
+        }
+
+        function spawnParticles(x, y, z, isRainbow = false) {
+            const rainbowCols = [0xff5252, 0xffeb3b, 0x69f0ae, 0x40c4ff, 0xff80ab, 0xffd740];
+            const count = isRainbow ? 32 : 18;
+            for (let i = 0; i < count; i++) {
+                const col = isRainbow
+                    ? rainbowCols[i % rainbowCols.length]
+                    : (Math.random() > 0.4 ? 0xffeb3b : 0xff9800);
+                const p = new THREE.Mesh(
+                    new THREE.OctahedronGeometry(0.26, 0),
+                    new THREE.MeshBasicMaterial({ color: col, transparent: true, opacity: 1.0 })
+                );
+                p.position.set(x, y, z);
+                p.velocity = new THREE.Vector3(
+                    (Math.random() - 0.5) * 14,
+                    4 + Math.random() * 9,
+                    (Math.random() - 0.5) * 10
+                );
+                p.life = 1.0;
+                scene.add(p);
+                particles.push(p);
+            }
+        }
+
+        const PRAISE_WORDS = ['YAY! 🌟', 'AWESOME! 🦴', 'SUPER PUP! 🐶', 'GREAT JOB! ✨', 'NICE MOVE! 🎉', 'WOOHOO! 💛'];
+        function showPraisePopup(text) {
+            const el = document.createElement('div');
+            el.className = 'praise-word';
+            el.innerText = text;
+            document.getElementById('praise-container').appendChild(el);
+            setTimeout(() => el.remove(), 1000);
+        }
+
+        // ============================================================
+        // 8. GAME STATE, SMART SPAWNER & SESSION EXPORT
+        // ============================================================
+        let gameState = 'IDLE'; // 'IDLE' | 'CALIBRATING' | 'PLAYING' | 'PAUSED' | 'ENDED'
+        let laneCount = 2;
+        let laneX = [-2.9, 2.9];
+        let targetLaneIndex = 0;
+        let baseSpeed = 19;
+        let timeRemaining = 120;
+        let elapsedSessionSec = 0;
+        let spawnDistAccum = 0;
+        const BONE_SPACING = 30;
+
+        let alternatingCursor = 0;
+        let lastSpawnLane = -1;
+        let sameLaneCount = 0;
+        let puppyHopVelocity = 0;
+        let puppyHopY = 0;
+        let celebrateTimer = 0;
+
+        const clock = new THREE.Clock();
+
+        function updateLaneConfiguration() {
+            laneCount = parseInt(document.getElementById('laneMode').value);
+            if (laneCount === 2) {
+                laneX = [-2.9, 2.9];
+                if (targetLaneIndex > 1) targetLaneIndex = 1;
+            } else {
+                laneX = [-3.6, 0, 3.6];
+                targetLaneIndex = 1;
+            }
+        }
+        document.getElementById('laneMode').addEventListener('change', updateLaneConfiguration);
+
+        document.getElementById('gameSpeed').addEventListener('change', (e) => {
+            baseSpeed = parseFloat(e.target.value);
+        });
+
+        function pickNextLane() {
+            const pattern = document.getElementById('spawnPattern').value;
+            if (pattern === 'alternating') {
+                let idx;
+                if (laneCount === 2) {
+                    idx = alternatingCursor % 2;
+                } else {
+                    const seq = [0, 1, 2, 1];
+                    idx = seq[alternatingCursor % seq.length];
+                }
+                alternatingCursor++;
+                return idx;
+            }
+            if (pattern === 'ext_focus') {
+                // 70% on whichever lane corresponds to Extension (Left for Left Hand, Right for Right Hand)
+                const extLane = getExtLaneIndex();
+                const flexLane = getFlexLaneIndex();
+                if (Math.random() < 0.70) return extLane;
+                return laneCount === 2 ? flexLane : (Math.random() < 0.5 ? 1 : flexLane);
+            }
+            let chosen = Math.floor(Math.random() * laneCount);
+            if (chosen === lastSpawnLane) {
+                sameLaneCount++;
+                if (sameLaneCount >= 2) {
+                    chosen = (chosen + 1) % laneCount;
+                    sameLaneCount = 0;
+                }
+            } else {
+                sameLaneCount = 0;
+            }
+            lastSpawnLane = chosen;
+            return chosen;
+        }
+
+        function spawnNextTreat() {
+            const laneIdx = pickNextLane();
+            const isGolden = (sessionStats.spawned > 0 && (sessionStats.spawned + 1) % 5 === 0);
+            const mesh = createBoneMesh(isGolden);
+            mesh.position.set(laneX[laneIdx], 1.55, -88);
+            scene.add(mesh);
+            collectibles.push({ mesh, laneIdx, isGolden, active: true });
+            sessionStats.spawned++;
+        }
+
+        function clearWorldEntities() {
+            collectibles.forEach(c => scene.remove(c.mesh));
+            collectibles.length = 0;
+            arches.forEach(a => scene.remove(a.mesh));
+            arches.length = 0;
+            particles.forEach(p => scene.remove(p));
+            particles.length = 0;
+        }
+
+        function startGameSession() {
+            initAudio();
+            clearWorldEntities();
+            updateLaneConfiguration();
+
+            baseSpeed = parseFloat(document.getElementById('gameSpeed').value);
+            timeRemaining = parseInt(document.getElementById('gameTime').value);
+            elapsedSessionSec = 0;
+            spawnDistAccum = BONE_SPACING * 0.7;
+            alternatingCursor = 0;
+            lastMuscleState = 'REST';
+            puppyHopY = 0;
+            puppyHopVelocity = 0;
+
+            sessionStats = {
+                score: 0, caught: 0, spawned: 0,
+                streak: 0, bestStreak: 0,
+                extReps: 0, flexReps: 0,
+                peakExt: 0, peakFlex: 0,
+                durationSec: 0
+            };
+
+            document.getElementById('scoreText').innerText = '0';
+            document.getElementById('streakPill').style.display = 'none';
+            document.getElementById('welcome-modal').style.display = 'none';
+            document.getElementById('calibration-modal').style.display = 'none';
+            document.getElementById('pause-modal').style.display = 'none';
+            document.getElementById('end-screen').style.display = 'none';
+            document.getElementById('pauseBtn').innerText = '⏸️';
+
+            gameState = 'PLAYING';
+            clock.start();
+            clock.getDelta();
+            playBark();
+        }
+
+        function finishSession() {
+            gameState = 'ENDED';
+            sessionStats.durationSec = Math.round(elapsedSessionSec);
+            playFanfare();
+
+            const catchPct = sessionStats.spawned > 0
+                ? Math.round((sessionStats.caught / sessionStats.spawned) * 100)
+                : 100;
+
+            let stars = '⭐';
+            let headline = '🎉 Great Effort! 🎉';
+            if (catchPct >= 75 || sessionStats.caught >= 15) {
+                stars = '⭐⭐⭐';
+                headline = '🏆 Super Pup Champion! 🏆';
+            } else if (catchPct >= 45 || sessionStats.caught >= 7) {
+                stars = '⭐⭐';
+                headline = '🌟 Awesome Adventure! 🌟';
+            }
+
+            document.getElementById('endHeadline').innerText = headline;
+            document.getElementById('endStars').innerText = stars;
+            document.getElementById('finalScore').innerText = sessionStats.score;
+            document.getElementById('finalCatchRate').innerText = `${sessionStats.caught}/${sessionStats.spawned} (${catchPct}%)`;
+            document.getElementById('finalExtReps').innerText = sessionStats.extReps;
+            document.getElementById('finalFlexReps').innerText = sessionStats.flexReps;
+            document.getElementById('finalStreak').innerText = sessionStats.bestStreak;
+            document.getElementById('finalPeaks').innerText = `${Math.round(sessionStats.peakExt)} / ${Math.round(sessionStats.peakFlex)}`;
+            document.getElementById('end-screen').style.display = 'block';
+        }
+
+        function exportSessionCSV() {
+            const now = new Date().toISOString();
+            const catchPct = sessionStats.spawned > 0
+                ? Math.round((sessionStats.caught / sessionStats.spawned) * 100) : 0;
+            const headers = [
+                'Timestamp', 'Hand_Side', 'Duration_Sec', 'Lanes', 'Pattern', 'Speed',
+                'Score', 'Treats_Caught', 'Treats_Spawned', 'Catch_Pct',
+                'Best_Streak', 'Ext_Reps', 'Flex_Reps',
+                'Ext_Threshold', 'Flex_Threshold', 'Peak_Ext', 'Peak_Flex'
+            ];
+            const row = [
+                now,
+                handSide.toUpperCase(),
+                sessionStats.durationSec,
+                laneCount,
+                document.getElementById('spawnPattern').value,
+                document.getElementById('gameSpeed').selectedOptions[0].text.replace(/[^a-zA-Z ]/g, '').trim(),
+                sessionStats.score,
+                sessionStats.caught,
+                sessionStats.spawned,
+                catchPct,
+                sessionStats.bestStreak,
+                sessionStats.extReps,
+                sessionStats.flexReps,
+                extSlider.value,
+                flexSlider.value,
+                Math.round(sessionStats.peakExt),
+                Math.round(sessionStats.peakFlex)
+            ];
+            const csv = headers.join(',') + '\n' + row.join(',') + '\n';
+            const blob = new Blob([csv], { type: 'text/csv' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `CP_Rehab_${handSide.toUpperCase()}_${now.slice(0, 19).replace(/[:T]/g, '-')}.csv`;
+            a.click();
+            URL.revokeObjectURL(url);
+        }
+
+        // UI Button Listeners
+        document.getElementById('welcomeDemoBtn').addEventListener('click', startGameSession);
+        document.getElementById('startBtn').addEventListener('click', startGameSession);
+        document.getElementById('playAgainBtn').addEventListener('click', startGameSession);
+        document.getElementById('recalBtn').addEventListener('click', openCalibrationWizard);
+        document.getElementById('endRecalBtn').addEventListener('click', openCalibrationWizard);
+        document.getElementById('pauseRecalBtn').addEventListener('click', openCalibrationWizard);
+        document.getElementById('pauseRestartBtn').addEventListener('click', startGameSession);
+        document.getElementById('exportCsvBtn').addEventListener('click', exportSessionCSV);
+
+        document.getElementById('pauseBtn').addEventListener('click', () => {
+            if (gameState === 'PLAYING') {
+                gameState = 'PAUSED';
+                document.getElementById('pause-modal').style.display = 'block';
+                document.getElementById('pauseBtn').innerText = '▶️';
+            } else if (gameState === 'PAUSED') {
+                gameState = 'PLAYING';
+                document.getElementById('pause-modal').style.display = 'none';
+                document.getElementById('pauseBtn').innerText = '⏸️';
+                clock.getDelta();
+            }
+        });
+
+        document.getElementById('resumeBtn').addEventListener('click', () => {
+            if (gameState === 'PAUSED') {
+                gameState = 'PLAYING';
+                document.getElementById('pause-modal').style.display = 'none';
+                document.getElementById('pauseBtn').innerText = '⏸️';
+                clock.getDelta();
+            }
+        });
+
+        document.getElementById('togglePanelBtn').addEventListener('click', () => {
+            const panel = document.getElementById('control-panel');
+            panel.classList.toggle('collapsed');
+            document.getElementById('toggleText').innerText = panel.classList.contains('collapsed')
+                ? 'Therapist Controls' : 'Hide Controls';
+        });
+
+        window.addEventListener('resize', () => {
+            camera.aspect = window.innerWidth / window.innerHeight;
+            camera.updateProjectionMatrix();
+            renderer.setSize(window.innerWidth, window.innerHeight);
+        });
+
+        // Initialize default hand UI cleanly
+        setHandSide('left');
+
+        // ============================================================
+        // 9. MAIN 60FPS DELTA-TIME ANIMATION LOOP
+        // ============================================================
+        let animTime = 0;
+
+        function animate() {
+            requestAnimationFrame(animate);
+            const rawDt = clock.getDelta();
+            const dt = Math.min(rawDt, 0.05);
+            animTime += dt;
+
+            // Gentle drifting clouds even while idle
+            clouds.forEach((c, idx) => {
+                c.position.x += (0.5 + (idx % 3) * 0.25) * dt;
+                if (c.position.x > 55) c.position.x = -55;
+            });
+
+            if (gameState === 'PLAYING') {
+                elapsedSessionSec += dt;
+
+                // Session Countdown Timer
+                if (timeRemaining < 900000) {
+                    timeRemaining -= dt;
+                    if (timeRemaining <= 0) {
+                        timeRemaining = 0;
+                        finishSession();
+                    }
+                    const m = Math.floor(timeRemaining / 60);
+                    const s = Math.floor(timeRemaining % 60);
+                    document.getElementById('timeText').innerText =
+                        `${m.toString().padStart(2, '0')}:${s.toString().padStart(2, '0')}`;
+                } else {
+                    document.getElementById('timeText').innerText = '∞';
+                }
+
+                // Scroll Road Texture & Scenery
+                const moveDist = baseSpeed * dt;
+                trackTexture.offset.y -= moveDist * 0.082;
+
+                sceneryItems.forEach(item => {
+                    item.position.z += moveDist;
+                    if (item.position.z > 20) {
+                        item.position.z -= 140;
+                    }
+                });
+
+                // Smooth Lateral Movement + Cartoon Bank/Tilt
+                const targetX = laneX[targetLaneIndex];
+                const dx = targetX - dogGroup.position.x;
+                dogGroup.position.x += dx * Math.min(1, dt * 10);
+                dogGroup.rotation.z = THREE.MathUtils.clamp(-dx * 0.08, -0.3, 0.3);
+                dogGroup.rotation.y = THREE.MathUtils.clamp(-dx * 0.06, -0.25, 0.25);
+
+                // Glowing lane guide matches Extension (orange), Flexion (pink), Rest (blue)
+                const extLane = getExtLaneIndex();
+                const flexLane = getFlexLaneIndex();
+                laneHighlight.position.x += (targetX - laneHighlight.position.x) * Math.min(1, dt * 12);
+                laneHighlightMat.color.setHex(
+                    targetLaneIndex === extLane ? 0xffb74d : (targetLaneIndex === flexLane ? 0xff80ab : 0x81d4fa)
+                );
+
+                // Puppy Hop Physics
+                if (puppyHopY > 0 || puppyHopVelocity > 0) {
+                    puppyHopY += puppyHopVelocity * dt;
+                    puppyHopVelocity -= 28 * dt;
+                    if (puppyHopY <= 0) {
+                        puppyHopY = 0;
+                        puppyHopVelocity = 0;
+                    }
+                }
+
+                // Gallop / Trot Animation Cycle
+                const cycle = animTime * (baseSpeed * 0.55 + 3.5);
+                const gallopBounce = Math.abs(Math.sin(cycle)) * 0.28;
+                dogGroup.position.y = gallopBounce + puppyHopY;
+
+                legFL.rotation.x = Math.sin(cycle) * 0.85;
+                legBR.rotation.x = Math.sin(cycle) * 0.85;
+                legFR.rotation.x = Math.sin(cycle + Math.PI) * 0.85;
+                legBL.rotation.x = Math.sin(cycle + Math.PI) * 0.85;
+
+                // Floppy Ears & Happy Tail Wag
+                const wagSpeed = celebrateTimer > 0 ? 22 : 11;
+                if (celebrateTimer > 0) celebrateTimer -= dt;
+                tailPivot.rotation.z = Math.sin(animTime * wagSpeed) * 0.65;
+                earL.rotation.z = -0.25 - Math.abs(Math.sin(cycle)) * 0.35;
+                earR.rotation.z = 0.25 + Math.abs(Math.sin(cycle)) * 0.35;
+                headGroup.rotation.x = Math.sin(cycle) * 0.06;
+                tongue.scale.y = 1.25 + Math.sin(animTime * 10) * 0.25;
+
+                // Spawn Treats at Consistent Distance Intervals
+                spawnDistAccum += moveDist;
+                if (spawnDistAccum >= BONE_SPACING) {
+                    spawnDistAccum = 0;
+                    spawnNextTreat();
+                }
+
+                // Update Collectibles & Catch Detection
+                for (let i = collectibles.length - 1; i >= 0; i--) {
+                    const item = collectibles[i];
+                    if (!item.active) continue;
+
+                    item.mesh.position.z += moveDist;
+                    item.mesh.rotation.y += 2.6 * dt;
+                    item.mesh.position.y = 1.55 + Math.sin(animTime * 4 + i) * 0.22;
+
+                    if (item.mesh.position.z > -2.2 && item.mesh.position.z < 2.2) {
+                        if (Math.abs(item.mesh.position.x - dogGroup.position.x) < 2.15) {
+                            item.active = false;
+                            scene.remove(item.mesh);
+
+                            sessionStats.caught++;
+                            sessionStats.streak++;
+                            if (sessionStats.streak > sessionStats.bestStreak) {
+                                sessionStats.bestStreak = sessionStats.streak;
+                            }
+                            const pts = item.isGolden ? 25 : 10;
+                            sessionStats.score += pts;
+
+                            document.getElementById('scoreText').innerText = sessionStats.score;
+                            if (sessionStats.streak >= 2) {
+                                document.getElementById('streakPill').style.display = 'flex';
+                                document.getElementById('streakText').innerText = sessionStats.streak;
+                            }
+
+                            playCatchSound(sessionStats.streak, item.isGolden);
+                            spawnParticles(item.mesh.position.x, 2.0, 0, item.isGolden);
+                            puppyHopVelocity = 9.5;
+                            celebrateTimer = 1.2;
+
+                            if (item.isGolden) {
+                                showPraisePopup('GOLDEN STAR! +25 ✨');
+                            } else if (sessionStats.caught % 5 === 0) {
+                                showPraisePopup(PRAISE_WORDS[Math.floor(Math.random() * PRAISE_WORDS.length)]);
+                            }
+
+                            if (sessionStats.caught % 10 === 0) {
+                                createRainbowArch(-75);
+                            }
+                            continue;
+                        }
+                    }
+
+                    if (item.mesh.position.z > 15) {
+                        scene.remove(item.mesh);
+                        collectibles.splice(i, 1);
+                        sessionStats.streak = 0;
+                        document.getElementById('streakPill').style.display = 'none';
+                    }
+                }
+
+                // Update Rainbow Milestone Arches
+                for (let i = arches.length - 1; i >= 0; i--) {
+                    const a = arches[i];
+                    a.mesh.position.z += moveDist;
+                    if (!a.passed && a.mesh.position.z >= 0) {
+                        a.passed = true;
+                        playFanfare();
+                        spawnParticles(dogGroup.position.x, 3.2, 0, true);
+                        showPraisePopup('🌈 RAINBOW BONUS! 🌈');
+                    }
+                    if (a.mesh.position.z > 18) {
+                        scene.remove(a.mesh);
+                        arches.splice(i, 1);
+                    }
+                }
+            } else {
+                // Friendly Idle Animation
+                dogGroup.position.y = Math.abs(Math.sin(animTime * 2.5)) * 0.08;
+                dogGroup.rotation.z *= 0.9;
+                tailPivot.rotation.z = Math.sin(animTime * 9) * 0.55;
+                headGroup.rotation.z = Math.sin(animTime * 1.8) * 0.14;
+                legFL.rotation.x *= 0.85;
+                legFR.rotation.x *= 0.85;
+                legBL.rotation.x *= 0.85;
+                legBR.rotation.x *= 0.85;
+            }
+
+            // Update Sparkle Particles
+            for (let i = particles.length - 1; i >= 0; i--) {
+                const p = particles[i];
+                p.position.addScaledVector(p.velocity, dt);
+                p.velocity.y -= 24 * dt;
+                p.rotation.x += 6 * dt;
+                p.rotation.y += 6 * dt;
+                p.life -= 1.4 * dt;
+                p.material.opacity = Math.max(0, p.life);
+                if (p.life <= 0) {
+                    scene.remove(p);
+                    particles.splice(i, 1);
+                }
+            }
+
+            renderer.render(scene, camera);
+        }
+
+        animate();
+    </script>
+</body>
+</html>
